@@ -1,0 +1,21 @@
+name: Build Nector
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unzip if the project was uploaded as a zip
+        run: if [ -f Nector_iOS.zip ]; then unzip -o Nector_iOS.zip -x '.github/*'; fi
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: xcodebuild -project Nector.xcodeproj -scheme Nector -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Nector.app Payload/
+          zip -qry Nector.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Nector-ipa
+          path: Nector.ipa
